@@ -2,6 +2,7 @@
 import pymupdf
 import os
 
+from sentence_transformers import SentenceTransformer
 pdf_path = "sample.pdf"
 chunk_size = 500
 chunk_overlap = 100
@@ -62,6 +63,40 @@ for page_number, page in enumerate(document, start=1):
         start = end - chunk_overlap
 document.close()
 print("Total chunks:", len(all_chunks))
-for item in all_chunks:
-    print("\nText:", item["text"])
-    print("Metadata:", item["metadata"])
+print("\nLoading embedding model...")
+model = SentenceTransformer(
+    "sentence-transformers/all-MiniLM-L6-v2"
+)
+print("Embedding model loaded successfully!")
+if not all_chunks:
+    print("No text chunks available for embedding.")
+    exit()
+texts = [chunk["text"] for chunk in all_chunks]
+embeddings = model.encode(
+    texts,
+    convert_to_numpy=True,
+    show_progress_bar=True
+)
+print("\nEmbeddings generated successfully!")
+print("Embedding shape:", embeddings.shape)
+query = "What is the main topic of this document?"
+query_embedding = model.encode(
+    query,
+    convert_to_numpy=True
+)
+print("\nQuery:", query)
+print("Query embedding shape:", query_embedding.shape)
+embedded_chunks = []
+for i, chunk in enumerate(all_chunks):
+    embedded_chunks.append({
+        "text": chunk["text"],
+        "embedding": embeddings[i],
+        "metadata": chunk["metadata"]
+    })
+print("\nTotal embedded chunks:", len(embedded_chunks))
+print("\nSample embedded chunk:")
+print("Text:", embedded_chunks[0]["text"])
+print("Metadata:", embedded_chunks[0]["metadata"])
+print("Embedding dimensions:",
+      embedded_chunks[0]["embedding"].shape)
+print("\nText embedding implementation completed!")
