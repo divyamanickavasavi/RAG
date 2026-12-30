@@ -1,4 +1,15 @@
 rag_env/
+chroma_storage/
+backend/uploads/
+.env
 __pycache__/
 *.pyc
-chroma_storage/
+frontend/node_modules/
+frontend/dist/
+venv/
+.venv/
+frontend/.env
+frontend/.env.local
+.DS_Store
+Thumbs.db
+node_modules/

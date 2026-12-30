@@ -2,9 +2,9 @@
 import os
 import chromadb
 
-from embeddings import generate_embeddings
+from embeddings import generate_embeddings, get_embedding_model
 
-# Create a persistent database in the project folder
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "chroma_storage")
 
@@ -15,9 +15,12 @@ collection = client.get_or_create_collection(
 )
 
 
-def store_embeddings():
+def store_embeddings(pdf_path, document_id):
 
-    model, embedded_chunks = generate_embeddings()
+    model, embedded_chunks = generate_embeddings(pdf_path)
+
+    if not embedded_chunks:
+        raise ValueError("No chunks available to store.")
 
     ids = []
     documents = []
@@ -26,10 +29,12 @@ def store_embeddings():
 
     for i, chunk in enumerate(embedded_chunks):
 
-        metadata = chunk["metadata"]
+        metadata = chunk["metadata"].copy()
+
+        metadata["document_id"] = document_id
 
         chunk_id = (
-            f"{metadata['document_name']}_"
+            f"{document_id}_"
             f"page_{metadata['page_number']}_"
             f"chunk_{metadata['chunk_number']}"
         )
@@ -47,19 +52,19 @@ def store_embeddings():
     )
 
     print("\nEmbeddings stored successfully!")
-    print("Total stored chunks:", collection.count())
+    print("Document ID:", document_id)
+    print("Stored chunks:", len(ids))
 
     return model
 
 
-def search_chromadb(query, model, top_k=3):
+def search_chromadb(query, model, document_id, top_k=3):
 
     if not query.strip():
         raise ValueError("Search query cannot be empty.")
 
-    if collection.count() == 0:
-        print("No documents found in the collection.")
-        return
+    if top_k <= 0:
+        raise ValueError("top_k must be greater than zero.")
 
     query_embedding = model.encode(
         [query],
@@ -68,25 +73,34 @@ def search_chromadb(query, model, top_k=3):
 
     results = collection.query(
         query_embeddings=[query_embedding],
-        n_results=min(top_k, collection.count())
+        n_results=top_k,
+        where={"document_id": document_id}
     )
+
+    retrieved_chunks = []
+
+    if not results["ids"] or not results["ids"][0]:
+        return []
 
     for i in range(len(results["ids"][0])):
 
-        print(f"\nResult {i + 1}")
+        chunk = {
+            "text": results["documents"][0][i],
+            "metadata": results["metadatas"][0][i],
+            "distance": results["distances"][0][i]
+        }
 
-        print("Document:", results["metadatas"][0][i]["document_name"])
-        print("Page:", results["metadatas"][0][i]["page_number"])
-        print("Chunk:", results["metadatas"][0][i]["chunk_number"])
-        print("Text:", results["documents"][0][i])
-        print("Distance:", round(results["distances"][0][i], 4))
+        retrieved_chunks.append(chunk)
 
-        print("-" * 60)
+    return retrieved_chunks
 
 
 if __name__ == "__main__":
 
-    model = store_embeddings()
+    pdf_path = os.path.join(BASE_DIR, "sample.pdf")
+    document_id = "sample_document"
+
+    model = store_embeddings(pdf_path, document_id)
 
     test_queries = [
         "What are the free Google AI tools?",
@@ -98,5 +112,19 @@ if __name__ == "__main__":
 
     for query in test_queries:
 
-        print("\nSEARCH QUERY:", query)
-        search_chromadb(query, model)
+        print("\n" + "=" * 60)
+        print("QUESTION:", query)
+
+        retrieved_chunks = search_chromadb(
+            query,
+            model,
+            document_id,
+            top_k=3
+        )
+
+        print("Retrieved chunks:", len(retrieved_chunks))
+
+        for chunk in retrieved_chunks:
+            print("Source page:", chunk["metadata"]["page_number"])
+
+        print("=" * 60)

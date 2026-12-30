@@ -1,6 +1,6 @@
 # RAG Project
 
-This project implements the basic steps of a Retrieval-Augmented Generation (RAG) system.
+This project implements a Retrieval-Augmented Generation (RAG) system that allows users to upload PDF documents and ask questions based on their content.
 
 ## Tasks Completed
 
@@ -20,44 +20,82 @@ This project implements the basic steps of a Retrieval-Augmented Generation (RAG
 - Created a persistent ChromaDB collection.
 - Stored text chunks, embeddings, and metadata.
 - Implemented similarity search using ChromaDB.
-- Tested retrieval using 5 questions.
-- Verified that stored data remains available after restarting.
+- Tested retrieval using multiple questions.
+- Verified data persistence after restarting.
+
+### 4. Groq Integration
+- Integrated Groq for AI-generated answers.
+- Used retrieved document chunks as context.
+- Implemented no-answer handling when information is unavailable.
+- Included document names and source page references.
+
+### 5. React UI and FastAPI Backend
+- Created a React frontend for PDF uploads.
+- Implemented PDF processing through FastAPI.
+- Added a chat interface for asking questions.
+- Displayed AI answers with source page references.
+- Added chat history and Clear Chat functionality.
+- Implemented document-specific retrieval to prevent mixing content from different PDFs.
+- Added persistent document information storage.
 
 ## Technologies Used
 - Python
+- React
+- FastAPI
 - PyMuPDF
 - Sentence Transformers
 - Scikit-learn
 - ChromaDB
+- Groq
+- JavaScript
 
 ## How to Run
 
-Install the required packages:
+### 1. Install Python dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Run the document ingestion and embedding tasks:
+### 2. Start the backend
 
 ```bash
-python embeddings.py
+python -m uvicorn backend.main:app --reload
 ```
 
-Run ChromaDB integration:
+### 3. Start the frontend
+
+Open another terminal:
 
 ```bash
-python chroma_db.py
+cd frontend
+npm install
+npm run dev
 ```
+
+Open the local URL displayed by Vite in your browser.
 
 ## Project Structure
 
 ```text
-RAG/
+RAG concepts/
+├── backend/
+│   ├── main.py
+│   └── uploads/
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+├── chroma_storage/
 ├── document_ingestion.py
 ├── embeddings.py
 ├── chroma_db.py
-├── sample.pdf
+├── groq_integration.py
 ├── requirements.txt
+├── sample.pdf
+├── .env
 └── README.md
 ```
